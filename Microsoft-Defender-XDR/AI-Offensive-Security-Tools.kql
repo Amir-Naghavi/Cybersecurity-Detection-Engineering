@@ -1,0 +1,53 @@
+// ==================================================
+// Title: AI-Powered Offensive Security Tools Hunting
+// Author: Amir Naghavi
+// Platform: Microsoft Defender XDR
+// Language: KQL
+// Version: 1.0
+// Status: Experimental - Validation Required
+// Date: 2026-12-16
+// ==================================================
+
+// Objective:
+// Identify network activity involving TCP ports
+// potentially associated with AI-enabled offensive
+// security frameworks.
+
+// Data Source: DeviceNetworkEvents
+
+// False Positives:
+// Legitimate web servers, development environments,
+// APIs, proxies and authorized security tools.
+
+// Note:
+// Port matches alone are not evidence of compromise.
+
+let Lookback = 7d;
+let MonitoredPorts = dynamic([
+    808, 3000, 7861, 8000, 8080,
+    8443, 8501, 8787, 8788, 8888
+]);
+DeviceNetworkEvents
+| where Timestamp > ago(Lookback)
+| where Protocol =~ "Tcp"
+| where LocalPort in (MonitoredPorts)
+    or RemotePort in (MonitoredPorts)
+| project
+    Timestamp,
+    DeviceName,
+    DeviceId,
+    ReportId,
+    ActionType,
+    Protocol,
+    LocalIP,
+    LocalPort,
+    RemoteIP,
+    RemotePort,
+    RemoteUrl,
+    InitiatingProcessFileName,
+    InitiatingProcessCommandLine,
+    InitiatingProcessParentFileName,
+    InitiatingProcessFolderPath,
+    InitiatingProcessAccountName,
+    InitiatingProcessSHA1
+| order by Timestamp desc
